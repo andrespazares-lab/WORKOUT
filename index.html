@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+  <div id="app"></div>
+
+  <script>
+    const STORAGE_KEY = "workout-simple-app";
+    const REST = 90;
+
+    const exercises = [
+      { name: "Prensa piernas", sets: 3 },
+      { name: "Curl femoral", sets: 3 },
+      { name: "Hip thrust", sets: 3 }
+    ];
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      data: exercises.map(e => Array.from({ length: e.sets }, () => ({ kg: "", reps: "", done: false }))),
+      rest: REST,
+      running: false
+    };
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+
+      app.innerHTML = `
+        <div class="max-w-md mx-auto p-4">
+          <h1 class="text-xl font-bold mb-4">Workout</h1>
+
+          <div class="mb-4 p-3 bg-white rounded-xl shadow">
+            <div class="text-sm">Descanso</div>
+            <div class="text-2xl font-bold">${formatTime(state.rest)}</div>
+            <button onclick="toggleTimer()" class="mt-2 bg-black text-white px-3 py-1 rounded">${state.running ? "Pause" : "Start"}</button>
+          </div>
+
+          ${exercises.map((ex, i) => `
+            <div class="bg-white p-3 rounded-xl mb-3 shadow">
+              <div class="font-medium mb-2">${ex.name}</div>
+              ${state.data[i].map((set, j) => `
+                <div class="flex gap-2 mb-2">
+                  <input placeholder="kg" value="${set.kg}" onchange="update(${i},${j},'kg',this.value)" class="border p-1 rounded w-20" />
+                  <input placeholder="reps" value="${set.reps}" onchange="update(${i},${j},'reps',this.value)" class="border p-1 rounded w-20" />
+                  <button onclick="toggle(${i},${j})" class="px-2 rounded ${set.done ? 'bg-black text-white' : 'bg-gray-200'}">✓</button>
+                </div>
+              `).join("")}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function update(i,j,field,value){
+      state.data[i][j][field]=value;
+      save();
+    }
+
+    function toggle(i,j){
+      const set = state.data[i][j];
+      set.done = !set.done;
+      if(set.done){
+        state.rest = REST;
+        state.running = true;
+      }
+      save();
+      render();
+    }
+
+    function toggleTimer(){
+      state.running = !state.running;
+      save();
+      render();
+    }
+
+    function formatTime(s){
+      const m = Math.floor(s/60);
+      const sec = s%60;
+      return `${m}:${sec.toString().padStart(2,'0')}`;
+    }
+
+    setInterval(()=>{
+      if(state.running && state.rest>0){
+        state.rest--;
+        save();
+        render();
+      }
+    },1000);
+
+    render();
+  </script>
+</body>
+</html>
